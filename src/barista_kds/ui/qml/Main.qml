@@ -28,11 +28,12 @@ ApplicationWindow {
                 sequence: String((digit.index + 1) % 10)
                 autoRepeat: false
                 enabled: window.screen !== "setup"
-                onActivated: backend.key(digit.index, window.screen === "recall")
+                onActivated: backend.key(digit.index, window.screen)
             }
         }
     }
     Shortcut { sequence: "R"; autoRepeat: false; enabled: window.screen !== "setup"; onActivated: window.show(window.screen === "recall" ? "board" : "recall") }
+    Shortcut { sequence: "S"; autoRepeat: false; enabled: window.screen !== "setup"; onActivated: window.show(window.screen === "serving" ? "board" : "serving") }
     Shortcut { sequence: "PgDown"; enabled: window.screen === "board"; onActivated: backend.turnPage(1) }
     Shortcut { sequence: "PgUp"; enabled: window.screen === "board"; onActivated: backend.turnPage(-1) }
     Shortcut { sequence: "Escape"; enabled: window.screen !== "board"; onActivated: window.show("board") }
@@ -75,6 +76,7 @@ ApplicationWindow {
                 Rectangle { visible: online.visible; width: 9; height: 9; radius: 4.5; color: Theme.good }
                 Label { id: online; visible: backend.status.state === "online"; text: "Connected"; color: Theme.muted; leftPadding: 4; rightPadding: 12 }
                 PosButton { visible: window.screen !== "board"; text: "Orders"; plain: true; onClicked: window.show("board") }
+                PosButton { objectName: "openServing"; visible: window.screen !== "serving"; text: "Serving" + (backend.servingCount ? " (" + backend.servingCount + ")" : ""); plain: true; onClicked: window.show("serving") }
                 PosButton { visible: window.screen !== "recall"; text: "Recall"; plain: true; onClicked: window.show("recall") }
                 PosButton { visible: window.screen !== "setup"; text: "Setup"; plain: true; onClicked: window.show("setup") }
                 ThemeToggle {}
@@ -108,6 +110,7 @@ ApplicationWindow {
             }
 
             BoardScreen { visible: window.screen === "board"; Layout.fillWidth: true; Layout.fillHeight: true; onOpenSetup: window.show("setup") }
+            ServingScreen { visible: window.screen === "serving"; Layout.fillWidth: true; Layout.fillHeight: true }
             RecallScreen { visible: window.screen === "recall"; Layout.fillWidth: true; Layout.fillHeight: true }
             SetupScreen { visible: window.screen === "setup"; Layout.fillWidth: true; Layout.fillHeight: true }
         }

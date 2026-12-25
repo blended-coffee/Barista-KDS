@@ -31,6 +31,12 @@ Each card is one press of **Send order** in the POS, oldest first. Items added t
 - Voided items stay, struck through, until you press Done.
 - The time turns amber after 5 minutes and red after 10. Change this in Setup.
 
+### Serving
+
+**Serving** lists finished orders the customer doesn't have yet. These are the ones under *Now serving* on the
+customer display (Barista OSD). Press **Served** when it is handed over. Otherwise it leaves after 20 minutes.
+Pressed by mistake? Bring the order back with **Recall**, then complete it again.
+
 ### Separate teams
 
 When a display shows only some groups, a card also says how far the other teams are.
@@ -45,6 +51,7 @@ This is per card: items added to the table later are a card of their own.
 | Key | |
 |---|---|
 | `1` to `9`, `0` | Press the button of the card with that number, or recall it on the Recall screen |
+| `S` | Serving, and back |
 | `R` | Recall, and back |
 | `Page Up`, `Page Down` | Other pages |
 | `Esc` | Back to the orders |

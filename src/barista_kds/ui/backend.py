@@ -10,8 +10,8 @@ from PySide6.QtGui import QGuiApplication
 
 from ..config import Settings, get_secret, set_secret
 from ..core.tickets import (
-    COMPLETED, NEW, READY, alerts, board, make_action, next_step, open_lines, own_lines, recallable, server_time,
-    teams, teams_done, ticket_view, title, with_actions,
+    COMPLETED, NEW, READY, SERVED, alerts, board, make_action, next_step, open_lines, own_lines, recallable, server_time,
+    serving,    teams, teams_done, ticket_view, title, with_actions,
 )
 from ..db import Database
 from ..erpnext.client import ERPNextClient, ERPNextError
@@ -25,10 +25,9 @@ SCHEMES = {"system": Qt.ColorScheme.Unknown, "light": Qt.ColorScheme.Light, "dar
 class TicketModel(QAbstractListModel):
     """Tickets by id. Changes in place, so cards aren't rebuilt under someone's finger."""
 
-    keys = ("ticketId", "title", "server", "sentMs", "lines", "teams", "step")
-
-    def __init__(self, parent=None):
+    def __init__(self, parent, *keys):
         super().__init__(parent)
+        self.keys = ("ticketId", "title", "number", "sentMs", *keys)
         self.rows: list[dict] = []
 
     def roleNames(self):
@@ -90,6 +89,7 @@ class _Job(QRunnable):
 
 class Backend(QObject):
     ticketsChanged = Signal()
+    groupsChanged = Signal()
     settingsChanged = Signal()
     statusChanged = Signal()
     busyChanged = Signal()
@@ -119,8 +119,10 @@ class Backend(QObject):
         self._teams_done: set = set()
         self._page, self._page_size = 0, 8
         self._pages = 1
-        self._board = TicketModel(self)
-        self._recall = TicketModel(self)
+        card = ("server", "lines", "teams", "step")
+        self._board, self._recall = TicketModel(self, *card), TicketModel(self, *card)
+        self._serving = TicketModel(self)  # whole orders, by order id
+        self._groups: list[dict] = []
         self._waiting = self._parked = 0
         self._appearance = self.db.meta("appearance") or "system"
         self._hints = QGuiApplication.styleHints()
@@ -155,6 +157,13 @@ class Backend(QObject):
         start = self._page * self._page_size
         self._board.sync([ticket_view(t, hidden) for t in mine[start : start + self._page_size]])
         self._recall.sync([ticket_view(t, hidden, completed=True) for t in recallable(self._tickets, hidden)])
+        self._serving.sync(serving(self._tickets))
+        s = self.settings
+        names = {*s.all_groups, *s.hidden_groups, *(x["item_group"] for t in self._tickets for x in t["lines"])}
+        groups = [{"name": g, "on": g not in s.hidden_groups} for g in sorted(names - {""}, key=str.lower)]
+        if groups != self._groups:  # otherwise the buttons would be rebuilt under someone's finger
+            self._groups = groups
+            self.groupsChanged.emit()
         self.ticketsChanged.emit()
         self.tick.emit()
 
@@ -165,6 +174,14 @@ class Backend(QObject):
     @Property(QObject, constant=True)
     def recall(self):
         return self._recall
+
+    @Property(QObject, constant=True)
+    def serving(self):
+        return self._serving
+
+    @Property(int, notify=ticketsChanged)
+    def servingCount(self):
+        return len(self._serving.rows)
 
     @Property(int, notify=ticketsChanged)
     def waiting(self):
@@ -200,7 +217,7 @@ class Backend(QObject):
         self.refresh()
 
     def _act(self, ticket_id: str, lines: list[dict], state: str) -> None:
-        if not lines:
+        if not lines and state != SERVED:
             return
         action = make_action(
             self.settings.display_name, ticket_id, [x["id"] for x in lines], state, server_time(self._offset)
@@ -270,12 +287,21 @@ class Backend(QObject):
         if not open_lines(ticket, self.settings.hidden_groups):
             self._act(ticket_id, own_lines(ticket, self.settings.hidden_groups), NEW)
 
-    @Slot(int, bool)
-    def key(self, position: int, recalling: bool) -> None:
-        """A number key: complete, or on the Recall screen bring back, the ticket with that number."""
-        rows = (self._recall if recalling else self._board).rows
-        if position < len(rows):
-            (self.recallTicket if recalling else self.done)(rows[position]["ticketId"])
+    @Slot(str)
+    def served(self, order_id: str) -> None:
+        """The customer has the order. It leaves the customer display."""
+        for t in [t for t in self._tickets if t["order_id"] == order_id and not t["served"]]:
+            self._act(t["id"], [], SERVED)
+
+    @Slot(int, str)
+    def key(self, position: int, screen: str) -> None:
+        """A number key presses the button of the card with that number."""
+        model, press = {
+            "board": (self._board, self.done), "recall": (self._recall, self.recallTicket),
+            "serving": (self._serving, self.served),
+        }[screen]
+        if position < len(model.rows):
+            press(model.rows[position]["ticketId"])
 
     @Slot()
     def _play(self) -> None:
@@ -455,12 +481,10 @@ class Backend(QObject):
             "warnMinutes": s.warn_minutes, "lateMinutes": s.late_minutes, "sound": s.sound,
         }
 
-    @Property("QVariantList", notify=ticketsChanged)
+    @Property("QVariantList", notify=groupsChanged)
     def groups(self):
         """Every item group known, including ones only seen on a ticket."""
-        s = self.settings
-        names = {*s.all_groups, *s.hidden_groups, *(x["item_group"] for t in self._tickets for x in t["lines"])}
-        return [{"name": g, "on": g not in s.hidden_groups} for g in sorted(names - {""}, key=str.lower)]
+        return self._groups
 
     def _save(self) -> None:
         self.settings.save(self.db)

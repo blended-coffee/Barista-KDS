@@ -160,6 +160,18 @@ def test_recall(server, display):
     assert display.board == [first["id"]] and state(server, first) == ["new", "new"]
 
 
+def test_forgotten_orders_stop_being_served(server, display):
+    ticket = order(server)
+    display.sync()
+    display.act(ticket["id"], T.COMPLETED)
+    assert [o["number"] for o in T.serving(display.tickets)] == ["001"]
+    display.sync()
+    now = datetime.now(timezone.utc)
+    server.clock = lambda: now + timedelta(minutes=25)
+    display.sync()
+    assert T.serving(display.tickets) == []
+
+
 def test_titles_and_quantities(server):
     assert T.title(server.send([], table="T2")) == "Table T2"
     assert T.title(server.send([], customer="Mia")) == "To Go Mia"

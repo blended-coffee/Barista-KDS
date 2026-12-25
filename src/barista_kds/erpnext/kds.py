@@ -68,8 +68,8 @@ def _quantity(value) -> str:
 def _ticket(raw: dict) -> dict:
     return {
         "id": str(raw["id"]), "order_id": str(raw["order_id"]), "order_type": raw["order_type"],
-        **{k: str(raw.get(k) or "") for k in ("pos_profile", "table", "customer_name", "server")},
-        "sent_at": _time(raw["sent_at"]), "lines": [_line(x) for x in raw["lines"]],
+        **{k: str(raw.get(k) or "") for k in ("number", "pos_profile", "table", "customer_name", "server")},
+        "served": bool(raw.get("served")), "sent_at": _time(raw["sent_at"]), "lines": [_line(x) for x in raw["lines"]],
     }
 
 

@@ -6,6 +6,7 @@ from datetime import datetime, timedelta, timezone
 from decimal import Decimal
 
 NEW, READY, COMPLETED = "new", "ready", "completed"
+SERVED = "served"  # said of a completed ticket, not of its lines
 RECALL_LIMIT = 30
 
 
@@ -25,7 +26,14 @@ def with_actions(tickets: list[dict], actions: list[dict]) -> list[dict]:
     tickets = copy.deepcopy(tickets)
     by_id = {t["id"]: t for t in tickets}
     for action in actions:
-        for line in by_id.get(action["ticket_id"], {}).get("lines", []):
+        ticket = by_id.get(action["ticket_id"])
+        if not ticket:
+            continue
+        if action["state"] in (SERVED, NEW):
+            ticket["served"] = action["state"] == SERVED
+        if action["state"] == SERVED:
+            continue
+        for line in ticket["lines"]:
             # Only a whole ticket can be completed.
             if line["id"] in action["line_ids"] or action["state"] == COMPLETED:
                 line["state"], line["state_at"] = action["state"], action["at"]
@@ -84,7 +92,7 @@ def teams_done(tickets: list[dict], hidden_groups) -> set[tuple[str, str]]:
 
 def _finished_at(lines: list[dict]) -> datetime:
     times = [datetime.fromisoformat(x["state_at"]) for x in lines if x["state_at"]]
-    return max(times, default=datetime.min.replace(tzinfo=timezone.utc))
+    return max(times, default=datetime.fromtimestamp(0, timezone.utc))
 
 
 def recallable(tickets: list[dict], hidden_groups) -> list[dict]:
@@ -102,6 +110,23 @@ def alerts(tickets: list[dict], hidden_groups) -> set[tuple]:
         (t["id"], str(sum(Decimal(x["void_qty"]) for x in own_lines(t, hidden_groups))))
         for t in board(tickets, hidden_groups)
     }
+
+
+def serving(tickets: list[dict]) -> list[dict]:
+    """Orders every team has finished and nobody has marked served, longest waiting first."""
+    orders: dict[str, list[dict]] = {}
+    for t in tickets:
+        orders.setdefault(t["order_id"], []).append(t)
+    found = []
+    for order_id, parts in orders.items():
+        lines = [x for t in parts for x in t["lines"]]
+        if all(t["served"] for t in parts) or any(x["state"] != COMPLETED for x in lines) or all(map(is_gone, lines)):
+            continue
+        found.append({
+            "ticketId": order_id, "title": title(parts[-1]), "number": parts[-1]["number"],
+            "sentMs": _finished_at(lines).timestamp() * 1000,
+        })
+    return sorted(found, key=lambda o: (o["sentMs"], o["ticketId"]))
 
 
 def title(ticket: dict) -> str:
@@ -128,6 +153,7 @@ def ticket_view(ticket: dict, hidden_groups, completed: bool = False) -> dict:
     lines = own_lines(ticket, hidden_groups) if completed else open_lines(ticket, hidden_groups)
     return {
         "ticketId": ticket["id"], "title": title(ticket), "server": ticket["server"],
+        "number": ticket["number"],
         "sentMs": datetime.fromisoformat(ticket["sent_at"]).timestamp() * 1000,
         "lines": [line_view(x) for x in lines],
         "teams": [{"name": g, "done": done} for g, done in teams(ticket, hidden_groups).items()],

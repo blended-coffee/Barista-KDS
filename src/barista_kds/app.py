@@ -65,6 +65,7 @@ def run_demo(folder: Path) -> int:
     server = DemoServer()
     shop = DemoShop(server)
     shop.open()
+    web = server.listen()  # so that the Barista OSD demo shows the same orders
     prepare_demo(folder, server)
     app, backend, engine = build(folder, server.transport(), "demo")
     orders = QTimer(interval=25_000)
@@ -76,6 +77,9 @@ def run_demo(folder: Path) -> int:
     code = app.exec()
     orders.stop()
     others.stop()
+    if web:
+        web.shutdown()
+        web.server_close()
     close(app, backend, engine)
     return code
 

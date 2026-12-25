@@ -214,6 +214,30 @@ def test_choosing_groups(ui, server):
     assert messages[-1] == ("bad", "Keep at least one item group.")
 
 
+def test_served(ui, server):
+    backend, window, messages = ui
+    server.send([("Latte", "Drinks", 1)], order_id="order-1", table="T1")
+    backend.retry()
+    until(lambda: backend.waiting == 4)
+    backend.done("KT-0001")
+    assert backend.servingCount == 0  # the same order still has a second ticket
+    backend.done("KT-0002")
+    backend.done("KT-0004")
+    until(lambda: len(server.get_orders(["Demo Shop"])["serving"]) == 2)
+    QTest.keyClick(window, Qt.Key_S)
+    wait(500)
+    assert backend.servingCount == 2
+    click(window, items(window, "served")[0])
+    click(window, items(window, "served")[0])  # a double tap
+    assert backend.servingCount == 1
+    until(lambda: len(server.get_orders(["Demo Shop"])["serving"]) == 1)
+    QTest.keyClick(window, Qt.Key_1)
+    until(lambda: server.get_orders(["Demo Shop"])["serving"] == [])
+    # Recalling brings it back everywhere.
+    backend.recallTicket("KT-0001")
+    until(lambda: [o["number"] for o in server.get_orders(["Demo Shop"])["preparing"]] == ["001", "003"])
+
+
 def test_filter_buttons(ui):
     backend, window, _ = ui
 

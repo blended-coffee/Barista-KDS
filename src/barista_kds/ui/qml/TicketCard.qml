@@ -9,6 +9,7 @@ Rectangle {
     required property string ticketId
     required property string title
     required property string server
+    required property string number
     required property double sentMs
     required property var lines
     required property var teams
@@ -49,7 +50,7 @@ Rectangle {
         }
         Label {
             x: 16; y: 43; width: parent.width - clock.width - 44
-            text: card.server; color: card.bandInk
+            text: [card.number, card.server].filter(x => x).join("  ·  "); color: card.bandInk
         }
         Label {
             id: clock

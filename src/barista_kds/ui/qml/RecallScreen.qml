@@ -19,6 +19,7 @@ Item {
             required property string ticketId
             required property string title
             required property string server
+            required property string number
             required property double sentMs
             required property var lines
             required property var teams
@@ -31,7 +32,7 @@ Item {
                 objectName: "card"
                 recalling: true
                 width: parent.width - 16; height: parent.height - 16
-                index: cell.index; ticketId: cell.ticketId; title: cell.title; server: cell.server
+                index: cell.index; ticketId: cell.ticketId; title: cell.title; server: cell.server; number: cell.number
                 sentMs: cell.sentMs; lines: cell.lines; teams: cell.teams; step: cell.step
             }
         }

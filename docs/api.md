@@ -2,7 +2,7 @@
 
 What `barista_app` (the Frappe app) must provide for Barista KDS, and what Barista POS must send it.
 `barista_app` doesn't exist yet. [`demo/server.py`](../src/barista_kds/demo/server.py) is a working
-model of the three methods below, used by the demo and the tests.
+model of the methods below, used by the demo and the tests.
 
 The methods live in `barista_app/api/kds.py`, are marked `@frappe.whitelist()`, and are called as
 `/api/method/barista_app.api.kds.<name>` with `Authorization: token <key>:<secret>`. Results are in
@@ -35,7 +35,8 @@ Only POS Profiles this user may see. `item_groups` are the ones items can belong
 }
 ```
 
-`active` is every ticket with a line that isn't completed. `completed` is the 30 completed most recently.
+`active` is every ticket with a line that isn't completed. `completed` is every completed ticket that
+isn't served yet, and at least the 30 completed most recently.
 
 ### Ticket
 
@@ -45,10 +46,12 @@ One ticket is one press of **Send order**. Items added later are a new ticket wi
 |---|---|
 | `id` | Unique, never reused |
 | `order_id` | The order's `uuid` in Barista POS |
+| `number` | Short number the customer is given, such as `"042"`. The same for every ticket of an order |
 | `pos_profile` | |
 | `order_type` | `dine_in`, `to_go` or `retail` |
 | `table`, `customer_name`, `server` | Text, may be empty |
 | `sent_at` | When it was sent to the kitchen |
+| `served` | `true` once the customer has it, or 20 minutes after it was completed if nobody said so |
 | `lines` | |
 
 ### Line
@@ -97,6 +100,14 @@ Rules:
 4. A ticket is completed when all its lines are.
 5. An order is completed when all its tickets are. That is the moment to tell the rest of the system.
    Recalling a ticket makes its order active again.
+
+`served` also finishes the whole ticket, and `line_ids` is empty. It sets `served`, and is refused if the
+ticket isn't completed. Setting any line back to `new` clears `served`.
+
+6. **`number`** starts again at `001` each day for each POS Profile, and is assigned when an order's first
+   ticket arrives. Return it to the POS, which must print it for the customer.
+
+The customer display has its own methods: see `barista_osd/docs/api.md`.
 
 ## What Barista POS must send (not built yet)
 
