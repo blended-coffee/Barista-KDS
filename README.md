@@ -3,9 +3,9 @@
 Kitchen display for orders held in ERPNext by `barista_app`. It shows what to prepare, and reports what is
 done. Made to go with Barista POS.
 
-**Status: works with a simulated site only.** Real orders need two things that don't exist yet:
-`barista_app`, and a Barista POS that sends its kitchen orders to it. Both should follow the
-[API contract](docs/api.md). The display hasn't been tried on a touchscreen or with a bump bar.
+**Status: early.** Real orders need `barista_app` on the ERPNext site and a Barista POS with **Setup > Kitchen
+display** turned on. Both follow the [API contract](docs/api.md). It has been tested
+with ERPNext 16, the only version supported, but hasn't been tried on a touchscreen or with a bump bar.
 
 ## Run
 

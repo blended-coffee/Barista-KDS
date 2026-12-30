@@ -8,7 +8,7 @@ from barista_kds.config import Settings
 from barista_kds.core import tickets as T
 from barista_kds.db import Database
 from barista_kds.demo.server import PROFILE, DemoServer
-from barista_kds.erpnext.client import ERPNextClient, ERPNextError, Unanswered
+from barista_kds.erpnext.client import ERPNextClient, ERPNextError, Unanswered, site_address
 from barista_kds.erpnext.kds import get_tickets, info
 
 DRINKS_ONLY = ["Food", "Pastries"]
@@ -314,3 +314,18 @@ def test_not_an_erpnext_site():
     web = httpx.MockTransport(lambda r: httpx.Response(200, text="<html>"))
     with pytest.raises(ERPNextError, match="not as an ERPNext site"):
         info(ERPNextClient("https://x.test", "a", "b", web))
+
+
+@pytest.mark.parametrize("typed, address", [
+    ("localhost:8000", "http://localhost:8000"), (" 127.0.0.1:8000/ ", "http://127.0.0.1:8000"),
+    ("LOCALHOST", "http://LOCALHOST"), ("[::1]:8000", "http://[::1]:8000"),
+    ("http://localhost:8000/", "http://localhost:8000"), ("https://shop.test/", "https://shop.test"),
+    ("shop.test", "shop.test"), ("localhost.evil.test", "localhost.evil.test"),
+])
+def test_site_address(typed, address):
+    assert site_address(typed) == address
+    if "://" in address:
+        assert ERPNextClient(typed, "k", "s").site_url == address
+    else:
+        with pytest.raises(ERPNextError, match="full site address"):
+            ERPNextClient(typed, "k", "s")

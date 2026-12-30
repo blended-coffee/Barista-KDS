@@ -14,7 +14,7 @@ from ..core.tickets import (
     serving,    teams, teams_done, ticket_view, title, with_actions,
 )
 from ..db import Database
-from ..erpnext.client import ERPNextClient, ERPNextError
+from ..erpnext.client import ERPNextClient, ERPNextError, site_address
 from ..erpnext.kds import info
 from ..sync import cycle
 
@@ -409,7 +409,7 @@ class Backend(QObject):
         """Try a site. The working setup is only replaced once the new one answers."""
         if self._busy:
             return
-        url, key, secret = url.strip().rstrip("/"), key.strip(), secret.strip()
+        url, key, secret = site_address(url), key.strip(), secret.strip()
         transport = self._transport
         try:
             used = secret or self._secret or get_secret(url, key)

@@ -20,9 +20,17 @@ class Unanswered(ERPNextError):
     """The request may or may not have been carried out."""
 
 
+def site_address(text: str) -> str:
+    """The address as typed, tidied. This computer's own may leave out http://, as in localhost:8000."""
+    text = text.strip().rstrip("/")
+    if "://" not in text and re.match(r"(localhost|127(\.\d+){3}|\[::1\])(:\d+)?(/|$)", text, re.IGNORECASE):
+        return "http://" + text
+    return text
+
+
 class ERPNextClient:
     def __init__(self, site_url: str, api_key: str, api_secret: str, transport=None):
-        site_url = site_url.strip().rstrip("/")
+        site_url = site_address(site_url)
         parts = urlsplit(site_url)
         if parts.scheme not in ("http", "https") or not parts.hostname:
             raise ERPNextError("Enter the full site address, such as https://shop.example.com.")

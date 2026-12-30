@@ -1,7 +1,7 @@
 # Kitchen API, version 1
 
-What `barista_app` (the Frappe app) must provide for Barista KDS, and what Barista POS must send it.
-`barista_app` doesn't exist yet. [`demo/server.py`](../src/barista_kds/demo/server.py) is a working
+What `barista_app` (the Frappe app) provides for Barista KDS, and what Barista POS sends it.
+[`demo/server.py`](../src/barista_kds/demo/server.py) is a working
 model of the methods below, used by the demo and the tests.
 
 The methods live in `barista_app/api/kds.py`, are marked `@frappe.whitelist()`, and are called as
@@ -109,10 +109,12 @@ ticket isn't completed. Setting any line back to `new` clears `served`.
 
 The customer display has its own methods: see `barista_osd/docs/api.md`.
 
-## What Barista POS must send (not built yet)
+## What Barista POS sends
+
+The exact format is in `docs/pos_api.md` in `barista_app`.
 
 - **New items:** the order's `uuid`, POS Profile, order type, table, customer, server, and each item's code,
-  name, quantity and **item group**. The POS doesn't keep the group on an order line today.
+  name, quantity and **item group**.
 - **Voids:** the line and the quantity. Add it to `void_qty`. If the line was `ready`, set it back to `new`
   so that it is noticed. A line already `completed` stays completed.
 - **Cancelled orders:** a void of everything left.
