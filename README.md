@@ -93,3 +93,8 @@ uv pip install --python .venv/bin/python -e ".[build]"
 .venv/bin/python -m pytest
 .venv/bin/python tests/screenshots.py some-folder
 ```
+
+## License
+
+[MIT](LICENSE). The libraries it uses keep their own licenses: Qt and PySide6 are LGPL, and the Inter font is
+under the SIL Open Font License.
